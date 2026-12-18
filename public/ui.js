@@ -40,6 +40,8 @@ export async function api(path, data, method = data ? "POST" : "GET") {
     });
     if (response.status === 429)
       throw Error("Too many requests. Try again later.");
+    if (response.status === 413)
+      throw Error("Image too large. Choose a file under 5 MB.");
     const result = await response.json();
     if (!response.ok) throw Error(result.error);
     return result;

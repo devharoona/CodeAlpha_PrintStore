@@ -1,6 +1,6 @@
 # Folio — independent print shop
 
-Explore six original SVG art prints by category, search and price. Save favorites, manage quantities and place cash-on-delivery orders in USD. View order history and staff-managed shipping stages.
+Explore six original SVG art prints by category, search and price. Save favorites, manage quantities and place cash-on-delivery orders in Indian rupees. View order history and staff-managed shipping stages.
 
 ![Desktop workflow](docs/1440.png)
 
@@ -14,9 +14,7 @@ Each silent, captioned animation runs for 16 seconds. Open a lesson and choose *
 | --- | --- |
 | [1. Frontend, backend and database](docs/lessons/1.mp4) | Follow a catalog request from the browser to SQLite and back. |
 | [2. Signing in](docs/lessons/2.mp4) | See how password verification leads to a session cookie. |
-| [3. REST APIs](docs/lessons/3.mp4) | Match each HTTP method to a task operation in Relay. |
-| [4. Inside checkout](docs/lessons/4.mp4) | Follow a Folio order through validation and a database transaction. |
-| [5. Live collaboration](docs/lessons/5.mp4) | See how a WebSocket event tells a teammate to refresh the board. |
+| [3. Inside checkout](docs/lessons/4.mp4) | Follow a Folio order through validation and a database transaction. |
 
 [Animation source](docs/lessons/render.py) · [Project-specific engineering lessons](#engineering-lessons)
 
@@ -42,7 +40,17 @@ Leave ADMIN_ID at 0 during public registration. To enable management, register a
 node -e "const {DatabaseSync}=require('node:sqlite'); console.table(new DatabaseSync('data.sqlite').prepare('SELECT id,name FROM users').all())"
 ```
 
-Identify the account you control, set ADMIN_ID to its existing numeric ID in .env and restart. Never preassign a future ID or reuse the setting with a fresh database. Staff can see all addresses and orders. Create or edit products using the six included artwork variants. Set stock to zero to stop sales. Advance fulfillment from Received through Packing and Shipped to Delivered.
+Identify the account you control, set ADMIN_ID to its existing numeric ID in .env and restart. Never preassign a future ID or reuse the setting with a fresh database. Staff can see all addresses and orders. Open the [local admin dashboard](http://localhost:3200/admin) to upload or replace product images, filter orders and manage customers. Set stock to zero to stop sales. Advance fulfillment from Received through Packing and Shipped to Delivered.
+
+![Folio dashboard](docs/admin-1440.png)
+
+[Mobile dashboard](docs/admin-390.png)
+
+Enter prices in rupees. The version 1 migration converts legacy USD cents to paise once at a fixed demo rate of ₹92.40 per dollar, rounds each unit to a paise and recomputes receipt totals from the lines. Back up older databases before first start. This is a one-time demo conversion, not a live exchange service.
+
+Use JPEG, PNG or WebP files up to 5 MB and 40 megapixels. Sharp corrects orientation, resizes to fit 1600 × 1600 and saves a WebP in SQLite alongside the product. Originals are discarded. Keep the file field empty on edits to retain the image. Configure the reverse proxy to allow 7 MB JSON bodies on product writes.
+
+Customers lists non-admin users and their order histories. Staff notes are private. Suspension revokes all sessions and prevents new logins until access is restored.
 
 ## Architecture
 
@@ -58,7 +66,7 @@ Vanilla HTML, CSS and ES modules run in the browser. Express serves both assets 
 | public/base.css, style.css | Shared controls and product styling |
 | app.test.js | Integration tests with temporary in-memory data |
 
-Users have many sessions. Username uniqueness ignores case. Cart and saved rows each pair a user with a product. Orders belong to users. Lines snapshot the product title, unit price and quantity at purchase. Prices use integer cents.
+Users have many sessions. Username uniqueness ignores case. Cart and saved rows each pair a user with a product. Orders belong to users. Lines snapshot the product title, unit price and quantity at purchase. Prices use integer paise.
 
 ## JSON API
 
@@ -70,7 +78,9 @@ Prefix routes with `/api`. Send JSON, the session cookie and the configured Orig
 | GET | /me | name or null |
 | POST | /logout | Revokes the current token |
 | GET | /products | Public catalog and current account cart, saved IDs and admin flag |
-| POST, PUT | /products, /products/:id | Staff only. title, description, category, art (0–5), price in cents, stock |
+| POST, PUT | /products, /products/:id | Staff only. title, description, category, price in paise, stock, image as a base64 data URL (optional for updates), originalStock on edits |
+| GET | /images/:id | Public WebP for products with uploaded images |
+| GET, PATCH | /customers, /customers/:id | Staff only. List customers or update note and suspended flag |
 | PUT | /cart/:id | qty from 0 to 99, bounded by stock. Zero removes |
 | PUT | /saved/:id | saved boolean |
 | GET | /orders | Own history with lines, all orders for staff |

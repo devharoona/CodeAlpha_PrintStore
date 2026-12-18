@@ -257,3 +257,20 @@ nav {
     border-width: 4px;
   }
 }
+
+.wall img {
+  max-height: 76%;
+  object-fit: contain;
+  width: auto;
+  max-width: 64%;
+  height: auto;
+}
+.wall {
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+.admin-link {
+  color: var(--accent);
+  margin-bottom: 16px;
+  border: 1px solid var(--line);
+}

@@ -65,14 +65,12 @@ CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user INTEGER REFERENC
   app.use(
     "/api",
     rateLimit({ windowMs: 60000, limit: 300 }),
-    express.json({ limit: "16kb" }),
+
     (req, res, next) => {
       res.set("Cache-Control", "no-store");
       if (req.method !== "GET")
         check(
-          req.headers.origin === origin &&
-            req.is("application/json") &&
-            req.body,
+          req.headers.origin === origin && req.is("application/json"),
           "Origin or content type rejected",
           403,
         );
@@ -80,6 +78,19 @@ CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user INTEGER REFERENC
       next();
     },
   );
+  const smallBody = express.json({ limit: "16kb" });
+  app.use("/api", (req, res, next) => {
+    const upload =
+      (req.method === "POST" && /^\/products\/?$/i.test(req.path)) ||
+      (req.method === "PUT" && /^\/products\/[^/]+\/?$/i.test(req.path));
+    if (upload || req.method === "GET") return next();
+    smallBody(req, res, (error) => {
+      if (error) return next(error);
+      if (!req.body)
+        return res.status(400).json({ error: "Missing request body" });
+      next();
+    });
+  });
   app.get("/api/me", (req, res) => res.json({ name: req.user?.name || null }));
   const derive = (password, salt) =>
     promisify(scrypt)(password, salt, 64, {
@@ -118,6 +129,11 @@ CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user INTEGER REFERENC
         id = result.lastInsertRowid;
       } else
         check(user && timingSafeEqual(hash, user.hash), "Incorrect login", 401);
+      check(
+        !one("SELECT 1 FROM customers WHERE user=? AND suspended=1", id),
+        "Account suspended",
+        403,
+      );
       const token = randomBytes(32).toString("hex"),
         maxAge = 86400000;
       run(
@@ -165,15 +181,13 @@ CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,user INTEGER REFERENC
   });
   app.use((error, req, res, next) => {
     if (!error.status) console.error(error);
-    res
-      .status(error.status || 500)
-      .json({
-        error: error.public
-          ? error.message
-          : error.status
-            ? "Invalid payload"
-            : "Server error",
-      });
+    res.status(error.status || 500).json({
+      error: error.public
+        ? error.message
+        : error.status
+          ? "Invalid payload"
+          : "Server error",
+    });
   });
   return { server, db };
 }

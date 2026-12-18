@@ -1,3 +1,4 @@
+import { money, art, nextStatus } from "./catalog.js";
 import {
   $,
   root,
@@ -17,10 +18,10 @@ let me,
   query = "",
   sort = "",
   saved = false;
-const money = (n) => "$" + (n / 100).toFixed(2);
+
 const product = (el) => state.products.find((p) => p.id === +el.dataset.id);
 const quantity = (id) => state.cart.find((p) => p.id === id)?.qty || 0;
-const art = (p) => `<img src="/${p.art}.svg" alt="${e(p.title)} artwork">`;
+
 const wish = (p) =>
   `<button data-act="wish" data-id="${p.id}" aria-label="Save ${e(p.title)}" aria-pressed="${state.saved.includes(p.id)}">${icon("heart")}</button>`;
 function grid() {
@@ -50,7 +51,7 @@ ${me ? `<button data-act="orders">${icon("orders")} Orders</button><button data-
 <div class="row intro"><h1>${saved ? "Saved prints" : "The <em>print</em> shop"}</h1><p>Original art on textured matte paper.<br>One size. Unframed. Free delivery.</p></div>
 <div class="row filters"><div>${["", ...new Set(state.products.map((p) => p.category))].map((c) => `<button class="${category === c ? "current" : ""}" data-act="category" data-value="${e(c)}">${e(c || "All prints")}</button>`).join("")}</div>
 <div class="row"><label>${icon("search")}<input aria-label="Search prints" placeholder="Search prints" value="${e(query)}"></label><select aria-label="Sort by price"><option value="">Featured</option><option value="1">Price ↑</option><option value="-1">Price ↓</option></select></div></div>
-${state.admin ? '<button data-act="manage">+ New product</button>' : ""}<div id="grid"></div>`;
+${state.admin ? '<button data-act="manage" class="admin-link">Admin dashboard →</button>' : ""}<div id="grid"></div>`;
   $(".filters input").oninput = (ev) => {
     query = ev.target.value;
     grid();
@@ -93,11 +94,7 @@ async function orders() {
     state.admin ? "Manage orders" : "My orders",
     list
       .map((o) => {
-        const next = {
-          Received: "Packing",
-          Packing: "Shipped",
-          Shipped: "Delivered",
-        }[o.status];
+        const next = nextStatus[o.status];
         return `<section><h3>#${o.id} · ${o.status} · ${money(o.total)}</h3><small>${o.created} UTC</small><p>${o.items.map((p) => e(p.title) + " × " + p.qty).join(", ")}<br>${e(o.address)}</p>${state.admin && next ? `<button class="primary" data-act="advance" data-id="${o.id}" data-status="${next}">Mark ${next}</button>` : ""}</section>`;
       })
       .join("") || "<p>No orders yet.</p>",
@@ -157,23 +154,8 @@ bind({
     );
     await orders();
   },
-  manage: (_, el) => {
-    const p = product(el) || {};
-    modal(
-      "Product details",
-      `<form data-act="save" data-id="${p.id || ""}">${["title", "category", "description", "price", "stock", "art"].map((key, i) => `<label>${["Title", "Category", "Description", "Price in USD cents", "Stock", "Artwork number (0–5)"][i]}<input required name="${key}" type="${i < 3 ? "text" : "number"}" value="${e(p[key])}"></label>`).join("")}<button class="primary">Save product</button></form>`,
-    );
-  },
-  save: async (d, el) => {
-    const id = el.dataset.id;
-    await api(
-      "products" + (id ? "/" + id : ""),
-      { ...d, art: +d.art, stock: +d.stock, price: +d.price },
-      id ? "PUT" : "POST",
-    );
-    dialog.close();
-    await collection(false);
-  },
+  manage: (_, el) =>
+    location.assign("/admin" + (el.dataset.id ? "#edit-" + el.dataset.id : "")),
 });
 try {
   me = (await api("me")).name;

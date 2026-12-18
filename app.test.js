@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createApp } from "./core.js";
@@ -54,8 +55,56 @@ test("multi-account workflow", async (t) => {
   await call("amy", "login", { name: "amy", password: password + "x" }, 401);
   await call("amy", "login", { name: "amy", password });
   await call("anon", "orders", null, 401);
+  await call("bob", "customers", null, 403);
+  await call("anon", "customers", null, 401);
+  await call("amy", "customers/1", { note: "", suspended: true }, 404, "PATCH");
+  await call(
+    "amy",
+    "customers/3",
+    { note: "follow up", suspended: true },
+    200,
+    "PATCH",
+  );
+  await call("eve", "orders", null, 401);
+  await call("eve", "login", { name: "eve", password }, 403);
+  await call(
+    "amy",
+    "customers/3",
+    { note: "restored", suspended: false },
+    200,
+    "PATCH",
+  );
+  await call("eve", "login", { name: "eve", password });
   const products = (await call("bob", "products")).products;
   await call("bob", "products", products[0], 403);
+  assert.equal(products[0].price, 166320);
+  await call("amy", "products", products[0], 400);
+  await call(
+    "amy",
+    "products",
+    { ...products[0], image: "data:image/png;base64,AAAA" },
+    400,
+  );
+  const png = await sharp({
+    create: { width: 120, height: 100, channels: 3, background: "red" },
+  })
+    .png()
+    .toBuffer();
+  const { id } = await call("amy", "products", {
+    ...products[0],
+    image: "data:image/png;base64," + png.toString("base64"),
+  });
+  const response = await fetch(url + "/api/images/" + id);
+  assert.equal(response.headers.get("content-type"), "image/webp");
+  assert.equal(
+    (await sharp(await response.arrayBuffer()).metadata()).width,
+    120,
+  );
+  await call("amy", "products/" + id, { ...products[0], stock: 0 }, 200, "PUT");
+  assert.equal(
+    (await call("bob", "products")).products.find((p) => p.id === id).art,
+    null,
+  );
   await call("bob", "saved/1", { saved: true }, 200, "PUT");
   assert.deepEqual((await call("bob", "products")).saved, [1]);
   await call("bob", "cart/1", { qty: -1 }, 400, "PUT");
@@ -72,7 +121,7 @@ test("multi-account workflow", async (t) => {
   await call("bob", "orders", { ...data, items: [] }, 409);
   await call("bob", "orders", data, 201);
   await call("bob", "orders", data, 409);
-  assert.equal((await call("bob", "orders"))[0].total, 4000);
+  assert.equal((await call("bob", "orders"))[0].total, 369600);
   assert.deepEqual(await call("eve", "orders"), []);
   await call("bob", "orders/1", { status: "Packing" }, 403, "PATCH");
   await call("amy", "orders/1", { status: "Packing" }, 200, "PATCH");

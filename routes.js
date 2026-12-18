@@ -1,3 +1,5 @@
+import express from "express";
+import { processImage } from "./images.js";
 export default function routes({
   app,
   db,
@@ -11,6 +13,8 @@ export default function routes({
 }) {
   db.exec(`
 CREATE TABLE IF NOT EXISTS products(id INTEGER PRIMARY KEY,title TEXT,category TEXT,art INTEGER,description TEXT,price INTEGER,stock INTEGER CHECK(stock>=0));
+CREATE TABLE IF NOT EXISTS customers(user INTEGER PRIMARY KEY REFERENCES users, note TEXT NOT NULL, suspended INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS images(product INTEGER PRIMARY KEY REFERENCES products, data BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS cart(user INTEGER REFERENCES users,product INTEGER REFERENCES products,qty INTEGER,PRIMARY KEY(user,product));
 CREATE TABLE IF NOT EXISTS saved(user INTEGER REFERENCES users,product INTEGER REFERENCES products,PRIMARY KEY(user,product));
 CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY,user INTEGER REFERENCES users,address TEXT,total INTEGER,status TEXT DEFAULT 'Received',created TEXT DEFAULT CURRENT_TIMESTAMP);
@@ -66,6 +70,14 @@ CREATE TABLE IF NOT EXISTS lines(orderId INTEGER REFERENCES orders,product INTEG
         ),
       ),
     );
+
+  // Version 1 converts legacy USD cents to paise once, including receipt snapshots.
+  if (one("PRAGMA user_version").user_version === 0)
+    transaction(() => {
+      db.exec(
+        "UPDATE products SET price=round(price*92.4); UPDATE lines SET price=round(price*92.4); UPDATE orders SET total=(SELECT SUM(price*qty) FROM lines WHERE orderId=orders.id) WHERE EXISTS(SELECT 1 FROM lines WHERE orderId=orders.id); PRAGMA user_version=1;",
+      );
+    });
   const admin = (req) => req.user?.id === Number(process.env.ADMIN_ID || 0);
   const basket = (id) =>
     all(
@@ -94,42 +106,98 @@ CREATE TABLE IF NOT EXISTS lines(orderId INTEGER REFERENCES orders,product INTEG
     check(req.product, "Print unavailable", 404);
     next();
   }
-  function save(req, res) {
-    const { title, category, description, art, price, stock } = req.body;
+
+  app.get("/admin", (req, res) =>
+    res.sendFile("admin.html", { root: "public" }),
+  );
+  app.get("/api/images/:id", (req, res) => {
+    const image = one("SELECT data FROM images WHERE product=?", req.params.id);
+    check(image, "No image", 404);
+    res.type("image/webp").send(Buffer.from(image.data));
+  });
+  const upload = express.json({ limit: "7mb" });
+  async function save(req, res) {
+    const { title, category, description, price, stock, image, originalStock } =
+      req.body || {};
     check(
-      Number.isInteger(price) &&
+      Number.isSafeInteger(price) &&
         price > 0 &&
-        price <= 1000000 &&
+        price <= 100000000 &&
         Number.isInteger(stock) &&
         stock >= 0 &&
-        stock <= 10000 &&
-        Number.isInteger(art) &&
-        art >= 0 &&
-        art <= 5,
+        stock <= 10000,
+      "Invalid price or stock",
     );
     const values = [
       field(title, 60),
       field(category, 30),
       field(description, 500),
-      art,
       price,
       stock,
     ];
-    if (req.product)
-      run(
-        "UPDATE products SET title=?,category=?,description=?,art=?,price=?,stock=? WHERE id=?",
-        ...values,
-        req.product.id,
-      );
-    else
-      run(
-        "INSERT INTO products(title,category,description,art,price,stock) VALUES(?,?,?,?,?,?)",
-        ...values,
-      );
-    res.json({});
+    check(req.product || image, "Choose a product image");
+    const data = image === undefined ? null : await processImage(image, check);
+    const id = transaction(() => {
+      let id = req.product?.id;
+      if (id) {
+        const current = one("SELECT stock FROM products WHERE id=?", id);
+        check(
+          current.stock === (originalStock ?? req.product.stock),
+          "Stock changed. Refresh before editing.",
+          409,
+        );
+        run(
+          "UPDATE products SET title=?,category=?,description=?,price=?,stock=? WHERE id=?",
+          ...values,
+          id,
+        );
+      } else
+        id = run(
+          "INSERT INTO products(title,category,description,price,stock) VALUES(?,?,?,?,?)",
+          ...values,
+        ).lastInsertRowid;
+      if (data) {
+        run("INSERT OR REPLACE INTO images VALUES(?,?)", id, data);
+        run("UPDATE products SET art=NULL WHERE id=?", id);
+      }
+      return id;
+    });
+    res.json({ id });
   }
-  app.post("/api/products", auth, staff, save);
-  app.put("/api/products/:id", auth, staff, product, save);
+  app.post("/api/products", auth, staff, upload, save);
+  app.put("/api/products/:id", auth, staff, product, upload, save);
+  app.get("/api/customers", auth, staff, (req, res) => {
+    res.json(
+      all(
+        "SELECT id,name,coalesce(note,'') note,coalesce(suspended,0) suspended FROM users LEFT JOIN customers ON user=id WHERE id<>? ORDER BY id DESC",
+        req.user.id,
+      ),
+    );
+  });
+  app.patch("/api/customers/:id", auth, staff, (req, res) => {
+    const customer = one(
+      "SELECT id FROM users WHERE id=? AND id<>?",
+      req.params.id,
+      req.user.id,
+    );
+    check(customer, "Customer unavailable", 404);
+    const { note, suspended } = req.body;
+    check(
+      typeof note === "string" &&
+        note.length <= 500 &&
+        typeof suspended === "boolean",
+    );
+    transaction(() => {
+      run(
+        "INSERT OR REPLACE INTO customers VALUES(?,?,?)",
+        customer.id,
+        note.trim(),
+        Number(suspended),
+      );
+      if (suspended) run("DELETE FROM sessions WHERE user=?", customer.id);
+    });
+    res.json({});
+  });
   app.put("/api/cart/:id", auth, product, (req, res) => {
     const { qty } = req.body;
     check(
