@@ -1,0 +1,187 @@
+:root {
+  --paper: #faf8f3;
+  --ink: #24231f;
+  --line: #d7d3c8;
+  --radius: 3px;
+}
+main {
+  width: 90%;
+  max-width: 1440px;
+  margin: auto;
+  padding-bottom: 80px;
+}
+header {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  font: bold 52px/0.9 Georgia;
+  letter-spacing: -4px;
+  padding: 0;
+}
+.brand span {
+  color: #bd3919;
+  margin-left: -6px;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+button,
+select {
+  font-size: 14px;
+}
+h1,
+h2,
+.print .row {
+  font: normal clamp(44px, 6vw, 96px)/1 Georgia;
+  letter-spacing: -0.055em;
+}
+h2 {
+  font-size: 36px;
+}
+.intro {
+  margin: 56px 0 44px;
+  align-items: end;
+}
+.intro p {
+  color: #605e54;
+  margin-bottom: 4px;
+}
+.filters {
+  border-block: 1px solid var(--line);
+  padding: 12px 0;
+  margin-bottom: 28px;
+}
+.filters .current {
+  color: white;
+  background: #34382e;
+}
+.filters label {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.filters input {
+  width: 145px;
+  border: none;
+  background: none;
+}
+.filters select {
+  background: none;
+}
+#grid {
+  display: grid;
+  gap: 38px 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+article {
+  position: relative;
+}
+article > button:last-child {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  background: var(--paper);
+  border-radius: 50%;
+  padding: 10px;
+}
+[aria-pressed="true"] svg {
+  fill: #b73817;
+  color: #b73817;
+}
+.print {
+  display: block;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.print:hover {
+  background: none;
+}
+.wall {
+  aspect-ratio: 1.06;
+  background: linear-gradient(135deg, #eae6de, #d6d1c7);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.wall img {
+  width: 54%;
+  box-shadow:
+    3px 6px 12px #37261040,
+    1px 1px 1px #38261050;
+  transition: transform 0.35s;
+}
+.print:hover img {
+  transform: scale(1.04);
+}
+.print .row {
+  font-size: 28px;
+  margin: 16px 0 6px;
+  letter-spacing: -0.03em;
+}
+.print small {
+  font:
+    14px "Segoe UI",
+    sans-serif;
+  letter-spacing: 0;
+  color: #58564d;
+}
+dialog .wall {
+  margin-top: 20px;
+  aspect-ratio: 1.3;
+}
+.line,
+section {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.line img {
+  width: 75px;
+}
+@media (max-width: 850px) {
+  #grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 12px;
+  }
+  .intro {
+    margin: 30px 0;
+  }
+  .print .row {
+    font-size: 22px;
+  }
+  button {
+    padding: 9px 7px;
+  }
+  article > button:last-child {
+    right: 3px;
+    top: 3px;
+    padding: 6px;
+  }
+}
+@media (max-width: 480px) {
+  #grid {
+    grid-template-columns: 1fr;
+  }
+  .filters input {
+    width: 124px;
+  }
+  .filters button {
+    font-size: 13px;
+  }
+  .brand {
+    font-size: 40px;
+  }
+  nav {
+    font-size: 12px;
+  }
+}
