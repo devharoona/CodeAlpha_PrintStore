@@ -44,10 +44,10 @@ function grid() {
 }
 async function refresh() {
   state = await api("products");
-  root.innerHTML = `<header class="row"><button class="brand" data-act="home">folio<span>.</span></button><nav>
-${me ? `<button data-act="orders">Orders</button><button data-act="logout" aria-label="Sign out ${e(me)}">${icon("exit")} ${e(me)}</button>` : '<button data-act="signin">Sign in</button>'}
+  root.innerHTML = `<header class="row"><button class="brand" data-act="home"><svg aria-hidden="true" viewBox="0 0 36 40" width="34" height="40" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 34V16a14 14 0 0 1 28 0v18ZM8 34V16a9 9 0 0 1 18 0v18M13 34V16a4 4 0 0 1 8 0v18"/></svg>folio</button><nav>
+${me ? `<button data-act="orders">${icon("orders")} Orders</button><button data-act="logout" aria-label="Sign out ${e(me)}">${icon("exit")} ${e(me)}</button>` : '<button data-act="signin">Sign in</button>'}
 <button data-act="wishlist" aria-label="Wishlist ${state.saved.length}">${icon("heart")} ${state.saved.length}</button><button class="primary" data-act="cart">${icon("bag")} Bag (${state.cart.reduce((n, p) => n + p.qty, 0)})</button></nav></header>
-<div class="row intro"><h1>${saved ? "Saved prints" : "The print shop"}</h1><p>Original art on textured matte paper.<br>One size. Unframed. Free delivery.</p></div>
+<div class="row intro"><h1>${saved ? "Saved prints" : "The <em>print</em> shop"}</h1><p>Original art on textured matte paper.<br>One size. Unframed. Free delivery.</p></div>
 <div class="row filters"><div>${["", ...new Set(state.products.map((p) => p.category))].map((c) => `<button class="${category === c ? "current" : ""}" data-act="category" data-value="${e(c)}">${e(c || "All prints")}</button>`).join("")}</div>
 <div class="row"><label>${icon("search")}<input aria-label="Search prints" placeholder="Search prints" value="${e(query)}"></label><select aria-label="Sort by price"><option value="">Featured</option><option value="1">Price ↑</option><option value="-1">Price ↓</option></select></div></div>
 ${state.admin ? '<button data-act="manage">+ New product</button>' : ""}<div id="grid"></div>`;
@@ -181,4 +181,3 @@ try {
 } catch (error) {
   report(error);
 }
-

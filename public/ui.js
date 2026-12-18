@@ -9,19 +9,18 @@ export const esc = (value) =>
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
 const paths = {
-  plus: "M12 4v16M4 12h16",
-  close: "M5 5l14 14M19 5L5 19",
-  heart: "M12 21 3 12C-2 4 8 0 12 7 16 0 26 4 21 12Z",
-  bag: "M4 8h16l1 13H3ZM8 9V6a4 4 0 0 1 8 0v3",
-  board: "M3 4h18v16H3ZM9 4v16M15 4v16",
-  chat: "M3 4h18v13H9l-6 4Z",
-  clock: "M12 2a10 10 0 1 0 .01 0M12 6v6l4 2",
-  search: "M17 10a7 7 0 1 0 0 .1M15 15l6 6",
-  user: "M16 7a4 4 0 1 0 0 .1M4 21a8 8 0 0 1 16 0",
-  exit: "M10 3H3v18h7M8 12h13l-5-5m5 5-5 5",
+  plus: "M5 12h14M12 5v14",
+  close: "M6 6l12 12M18 6 6 18",
+  exit: "M13 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h7m3-12 4 4-4 4m-6-4h10",
+  bag: "M5 8h14l1.3 11a2 2 0 0 1-2 2H5.7a2 2 0 0 1-2-2ZM8.5 10V6a3.5 3.5 0 0 1 7 0v4",
+  heart:
+    "M12 20.7C10 19 2.5 14 2.5 8.8 2.5 3.5 9 2 12 6.5 15 2 21.5 3.5 21.5 8.8 21.5 14 14 19 12 20.7Z",
+  search: "M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15ZM16 16l5 5",
+  orders:
+    "M4 7.5 12 3l8 4.5v9L12 21l-8-4.5ZM4 7.5l8 4.5 8-4.5M12 12v9M8 5.25l8 4.5v4",
 };
 export const icon = (name) =>
-  `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[name]}"/></svg>`;
+  `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[name]}"/></svg>`;
 let timer,
   pending = 0;
 export function toast(message) {
